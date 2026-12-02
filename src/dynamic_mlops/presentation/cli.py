@@ -1,14 +1,14 @@
 import argparse
 from pathlib import Path
 
-from app_config import Config
-from configuration.config_parser.factory import ConfigParserFactory
-from configuration.configuration_engine import ConfigurationEngine
-from configuration.dag.dag_generator import DAGGenerator
-from configuration.schema_validator.factory import SchemaValidatorFactory
+from configs.app_config import Config
+from domain.config_parser.factory import ConfigParserFactory
+from application.configuration_engine import ConfigurationEngine
+from application.dag.dag_generator import DAGGenerator
+from domain.schema_validator.factory import SchemaValidatorFactory
 from application.orchestrator.orchestrator import PipelineOrchestrator
-from pipeline.tabular_classification_pipeline import TabularClassificationPipeline
-from runtime.bootstrap import RuntimeBootstrapper
+from application.pipeline.tabular_classification_pipeline import TabularClassificationPipeline
+from bootstrap.bootstrap import RuntimeBootstrapper
 from infrastructure.artifacts_manager.artifact_manager import ArtifactManager
 from application.factories.dataset_manager_factory import DatasetManagerFactory
 

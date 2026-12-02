@@ -1,9 +1,9 @@
 from pathlib import Path
 
-from configuration.config_parser.base import ParserBase
-from configuration.dag.dag_generator import DAGGenerator
-from configuration.schema_validator.validators import SchemaValidatorBase
-from core.stages.base import StageBase
+from domain.config_parser.base import ParserBase
+from application.dag.dag_generator import DAGGenerator
+from domain.schema_validator.validators import SchemaValidatorBase
+from domain.stages.base import StageBase
 
 
 class ConfigurationEngine:
