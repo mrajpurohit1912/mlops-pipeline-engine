@@ -1,5 +1,5 @@
-from configuration.config_parser.base import ParserBase
-from configuration.config_parser.parsers import JsonParser, YamlParser
+from dynamic_mlops.domain.config_parser.base import ParserBase
+from dynamic_mlops.infrastructure.config_parser.parsers import JsonParser, YamlParser
 
 
 class ConfigParserFactory:

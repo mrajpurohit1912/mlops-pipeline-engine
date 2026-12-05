@@ -1,6 +1,6 @@
 import logging
 
-from core.stages.base import StageBase
+from dynamic_mlops.domain.stages.base import StageBase
 
 logger = logging.getLogger(__name__)
 

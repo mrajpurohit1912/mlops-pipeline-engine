@@ -1,16 +1,16 @@
 import logging
 import uuid
 from abc import ABC
-from datetime import datetime
+from datetime import UTC, datetime
 
-from core.models.metadata import (
+from dynamic_mlops.domain.models.metadata import (
     BaseMetaData,
     ExecutionStatus,
+    PipelineContext,
     StageExecutionResult,
     TaskExecutionResult,
-    PipelineContext
 )
-from core.tasks.base import TaskBase
+from dynamic_mlops.domain.tasks.base import TaskBase
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +38,7 @@ class StageBase(ABC):
             pipeline_run_id=pipeline_run_id,
             name=self.name,
             status=ExecutionStatus.RUNNING,
-            started_at=datetime.utcnow(),
+            started_at=datetime.now(UTC),
         )
 
     def run(
@@ -56,7 +56,7 @@ class StageBase(ABC):
         """
         logger.info(f"--- Starting Stage: {self.name} ---")
         stage_metadata = self._prepare_metadata(
-            pipeline_run_id=context.pipeline_run_id, 
+            pipeline_run_id=context.pipeline_run_id,
         )
 
         task_results: dict[str, TaskExecutionResult] = {}
@@ -80,14 +80,14 @@ class StageBase(ABC):
             stage_metadata.error_message = str(e)
             raise
         finally:
-            stage_metadata.end_at = datetime.utcnow()
+            stage_metadata.end_at = datetime.now(UTC)
         return StageExecutionResult(
             metadata=stage_metadata,
             task_results=task_results,
         )
 
     @classmethod
-    def add_task(cls, task: TaskBase) -> bool:
+    def add_task(cls, task: TaskBase) -> None:
         """
         Adds a task to the stage.
 

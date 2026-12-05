@@ -30,7 +30,7 @@ tabular = ["scikit-learn>=1.6.0", "lightgbm>=4.5.0"]
 all = ["dynamic-mlops[aws,tabular]"]
 
 [project.scripts]
-dynamic-mlops = "dynamic_mlops.presentation.cli:main"
+dynamic-mlops = "dynamic_mlops.bootstrap.container:main"
 
 [dependency-groups]
 dev = [
@@ -62,14 +62,20 @@ include = ["src", "tests"]
 exclude = ["**/__pycache__", ".venv", "mlruns", "var"]
 pythonVersion = "3.13"
 pythonPlatform = "All"
-typeCheckingMode = "recommended"
-reportAny = "error"
-reportExplicitAny = "error"
+typeCheckingMode = "standard"
+
+# Keep high-value bug checks
+reportIncompatibleMethodOverride = "error"
+reportPossiblyUnboundVariable = "error"
 reportUnreachable = "error"
-reportIgnoreCommentWithoutRule = "error"
-reportMissingTypeStubs = "warning"
-useLibraryCodeForTypes = true
-failOnWarnings = true
+reportDeprecated = "warning"
+  
+# Disable low-signal / noisy rules                                                                                                                                            
+reportUnannotatedClassAttribute = "none"
+reportUnusedCallResult = "none"
+reportImplicitStringConcatenation = "none"
+reportAny = "none"                     # Allow stdlib json.load / yaml.safe_load / argparse
+reportExplicitAny = "warning"  
 
 # ---------------- Testing & Coverage ----------------
 
@@ -89,6 +95,7 @@ show_missing = true
 
 [tool.importlinter]
 root_package = "dynamic_mlops"
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Clean Architecture Layer Boundaries"

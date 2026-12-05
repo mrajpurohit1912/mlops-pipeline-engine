@@ -1,6 +1,8 @@
+import json
+
 import mlflow
 
-from core.artifacts_core.models import ArtifactsOutput
+from dynamic_mlops.domain.artifacts_core.models import ArtifactsOutput
 
 
 class MLflowStore:
@@ -18,12 +20,8 @@ class MLflowStore:
         Args:
             artifact: An instance of ArtifactsOutput containing artifact details.
         """
-        # if artifact.artifact_type == "dataset":
-            
-
-
         with mlflow.start_run(run_id=artifact.pipeline_run_id):
-            mlflow.log_dict(artifact.dict(), "artifact_metadata.json")
+            mlflow.log_dict(artifact.model_dump(mode="json"), "artifact_metadata.json")
 
     def get_artifact(self, artifact_id: str) -> ArtifactsOutput | None:
         """
@@ -40,10 +38,8 @@ class MLflowStore:
         # artifact_id is the run_id.
         try:
             artifact_path = mlflow.get_artifact_uri("artifact_metadata.json")
-            with open(artifact_path) as f:
-                import json
-
+            with open(artifact_path, encoding="utf-8") as f:
                 artifact_data = json.load(f)
-            return ArtifactsOutput(**artifact_data)
+            return ArtifactsOutput.model_validate(artifact_data)
         except Exception:
             return None

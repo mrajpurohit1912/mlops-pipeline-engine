@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 class DataConfig(BaseModel):
     name: str
+    dataset_id: str = Field(..., min_length=1)
     type: Literal["csv", "xlsx"]
     path: Path
     include: Literal["all", None]

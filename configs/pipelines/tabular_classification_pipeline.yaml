@@ -4,6 +4,7 @@ environment: dev
 data:
   #task_name: csv_data_ingestor
   name: titanic
+  dataset_id: "dataset_id_titanic"
   type: csv
   path: data/raw/csv/titanic.csv
   include: all
@@ -31,7 +32,7 @@ data_validation:
         dtype: int
       col4:
         name: Name
-        dtype: int
+        dtype: str
       col5:
         name: Sex
         dtype: str

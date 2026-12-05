@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
+from pathlib import Path
 
-from core.artifacts_core.models import ArtifactsInput, ArtifactsOutput
+from dynamic_mlops.domain.artifacts_core.models import ArtifactsInput, ArtifactsOutput
 
 
 class ArtifactManagerBase(ABC):
@@ -9,19 +10,19 @@ class ArtifactManagerBase(ABC):
     """
 
     @abstractmethod
-    def register_artifact(self, artifact_input: ArtifactsInput) -> str:
+    def register_artifact(self, artifact_input: ArtifactsInput) -> ArtifactsOutput:
         """
         Saves the artifact information to the artifact store.
 
         Args:
             artifact_input: An instance of ArtifactsInput containing artifact details.
         Returns:
-            a unique artifact_id for the saved artifact.
+            An ArtifactsOutput instance containing the registered artifact metadata.
         """
         ...
 
     @abstractmethod
-    def get_artifact(self, artifact_id: str) -> ArtifactsOutput:
+    def get_artifact(self, artifact_id: str) -> ArtifactsOutput | None:
         """
         Retrieves the artifact information from the artifact store.
 
@@ -30,4 +31,13 @@ class ArtifactManagerBase(ABC):
         Returns:
             An instance of ArtifactsOutput containing the retrieved artifact details.
         """
+        ...
+
+
+class ReportWriterBase(ABC):
+    """Port for persisting structured task/stage report files."""
+
+    @abstractmethod
+    def write_json_report(self, report_name: str, payload: dict[str, object]) -> Path:
+        """Persist a JSON-serializable report payload and return its file path."""
         ...

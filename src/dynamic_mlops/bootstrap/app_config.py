@@ -15,8 +15,6 @@ class Config:
     LOCAL_ARTIFACTS_ROOT_PATH: Path = ROOT_PATH / "artifacts"
 
     DATASTORAGE_ARTIFACT_BASE_PATH: Path = ROOT_PATH / "datastorage_artifacts"
-    
-
 
     def runtime_paths(self) -> list[Path]:
         return [

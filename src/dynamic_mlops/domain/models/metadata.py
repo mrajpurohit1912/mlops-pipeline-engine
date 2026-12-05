@@ -1,20 +1,22 @@
-from datetime import datetime
-from enum import Enum
-from typing import Any
+from datetime import UTC, datetime
+from enum import StrEnum
 from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+from dynamic_mlops.domain.artifacts_core.base import ArtifactManagerBase
+from dynamic_mlops.domain.dataset_core.base import DatasetManagerBase
 
 
-class ExecutionStatus(str, Enum):
+class ExecutionStatus(StrEnum):
     """
     Status of the execution
     """
 
-    PENDING: str = "PENDING"
-    RUNNING: str = "RUNNING"
-    COMPLETED: str = "COMPLETED"
-    FAILED: str = "FAILED"
+    PENDING = "PENDING"
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
 
 
 class BaseMetaData(BaseModel):
@@ -28,7 +30,7 @@ class BaseMetaData(BaseModel):
     status: ExecutionStatus = ExecutionStatus.PENDING
     started_at: datetime | None = None
     end_at: datetime | None = None
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     error_message: str | None = None
 
 
@@ -38,13 +40,13 @@ class TaskExecutionResult(BaseModel):
     """
 
     metadata: BaseMetaData
-    output: dict[str, Any] | None = None
+    output: dict[str, object] | None = None
     artifacts: dict[str, str] | None = None
 
 
 class StageExecutionResult(BaseModel):
     metadata: BaseMetaData
-    task_results: dict[str, TaskExecutionResult] = {}
+    task_results: dict[str, TaskExecutionResult] = Field(default_factory=dict)
 
 
 class PipelineExecutionResult(BaseModel):
@@ -53,9 +55,11 @@ class PipelineExecutionResult(BaseModel):
 
 
 class PipelineContext(BaseModel):
-    pipeline_run_id: str
-    stage_results: dict[str, StageExecutionResult] = {}
-    task_results: dict[str, TaskExecutionResult] = {}
-    artifact_manager: Any = None
-    dataset_manager: Any = None
+    model_config = ConfigDict(arbitrary_types_allowed=True, extra="forbid")
 
+    pipeline_run_id: str
+    dataset_id: str
+    stage_results: dict[str, StageExecutionResult] = Field(default_factory=dict)
+    task_results: dict[str, TaskExecutionResult] = Field(default_factory=dict)
+    artifact_manager: ArtifactManagerBase | None = None
+    dataset_manager: DatasetManagerBase | None = None

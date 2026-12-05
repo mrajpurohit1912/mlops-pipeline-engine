@@ -1,10 +1,12 @@
 from datetime import datetime
 from uuid import uuid4
 
-from core.artifacts_core.base import ArtifactManagerBase
-from core.artifacts_core.models import ArtifactsInput, ArtifactsOutput
-from infrastructure.artifacts_manager.store.local_store import LocalStore
-from infrastructure.artifacts_manager.store.mlflow_store import MLflowStore
+from dynamic_mlops.domain.artifacts_core.base import ArtifactManagerBase
+from dynamic_mlops.domain.artifacts_core.models import ArtifactsInput, ArtifactsOutput
+from dynamic_mlops.infrastructure.artifacts_manager.store.local_store import LocalStore
+from dynamic_mlops.infrastructure.artifacts_manager.store.mlflow_store import (
+    MLflowStore,
+)
 
 
 class ArtifactManager(ArtifactManagerBase):
@@ -12,10 +14,10 @@ class ArtifactManager(ArtifactManagerBase):
     Artifact Manager for managing,versioning the datasets
     """
 
-    def __init__(self, store_type: str = "mlflow", tracking_uri: str = "artifacts"):
-        # if store_type == "local":
-        #     self.store = LocalStore(tracking_uri)
-        if store_type == "mlflow":
+    def __init__(self, store_type: str = "local", tracking_uri: str = "artifacts"):
+        if store_type == "local":
+            self.store = LocalStore(tracking_uri)
+        elif store_type == "mlflow":
             self.store = MLflowStore(tracking_uri)
         else:
             raise ValueError(f"Unsupported store type: {store_type}")
@@ -36,5 +38,5 @@ class ArtifactManager(ArtifactManagerBase):
         self.store.save_artifact(artifact_output)
         return artifact_output
 
-    def get_artifact(self, artifact_id: str) -> ArtifactsOutput:
+    def get_artifact(self, artifact_id: str) -> ArtifactsOutput | None:
         return self.store.get_artifact(artifact_id)

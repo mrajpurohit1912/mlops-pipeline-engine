@@ -1,13 +1,12 @@
 from datetime import datetime
-from enum import Enum
-
-from pydantic import BaseModel
-from typing import Literal
+from enum import StrEnum
 from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
 
 
-
-class ArtifactType(str, Enum):
+class ArtifactType(StrEnum):
     DATASET = "dataset"
     MODEL = "model"
     METRICS = "metrics"
@@ -17,14 +16,12 @@ class ArtifactType(str, Enum):
 class ArtifactsInput(BaseModel):
     stage_name: str
     task_name: str
-    # artifact_id:str
     artifact_name: str
     artifact_type: ArtifactType
     artifact_path: str
-    # version:str
     pipeline_run_id: str
     created_at: datetime
-    metadata: dict | None = None
+    metadata: dict[str, object] | None = None
 
 
 class ArtifactsOutput(BaseModel):
@@ -37,7 +34,7 @@ class ArtifactsOutput(BaseModel):
     version: str
     pipeline_run_id: str
     created_at: datetime
-    metadata: dict | None = None
+    metadata: dict[str, object] | None = None
 
 
 class ArtifactDescriptor(BaseModel):
@@ -49,5 +46,4 @@ class ArtifactDescriptor(BaseModel):
     pipeline_run_id: str
     created_at: datetime
 
-    class Config:
-        frozen = True
+    model_config = ConfigDict(frozen=True)

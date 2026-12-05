@@ -1,19 +1,19 @@
-from enum import Enum
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 
-class TaskNames(str, Enum):
-    csv_data_ingestor: str = "csv_data_ingestor"
-    missing_value_validator: str = "missing_value_validator"
-    data_type_validator: str = "data_type_validator"
+class TaskNames(StrEnum):
+    csv_data_ingestor = "csv_data_ingestor"
+    missing_value_validator = "missing_value_validator"
+    data_type_validator = "data_type_validator"
 
 
 class Task(BaseModel):
     enabled: bool = True
     task_name: TaskNames
-    params: dict = {}
+    params: dict[str, object] = Field(default_factory=dict)
 
 
 class Stage(BaseModel):

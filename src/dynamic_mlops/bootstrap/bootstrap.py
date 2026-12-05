@@ -1,7 +1,7 @@
 import os
 
-from app_config import Config
-from utils.logger import setup_logging
+from dynamic_mlops.bootstrap.app_config import Config
+from dynamic_mlops.utils.logger import setup_logging
 
 
 class RuntimeBootstrapper:

@@ -1,64 +1,120 @@
-import json
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
-import polars as pl
-
-from core.artifacts_core.models import ArtifactsInput, ArtifactType
-from core.models.metadata import (
+from dynamic_mlops.domain.artifacts_core.base import ReportWriterBase
+from dynamic_mlops.domain.artifacts_core.models import ArtifactsInput, ArtifactType
+from dynamic_mlops.domain.dataset_core.base import TabularProfilerBase
+from dynamic_mlops.domain.models.metadata import (
     ExecutionStatus,
     PipelineContext,
     TaskExecutionResult,
 )
-from core.tasks.base import TaskBase
+from dynamic_mlops.domain.tasks.base import TaskBase
 
 logger = logging.getLogger(__name__)
 
 
+def _load_ingested_dataset(context: PipelineContext) -> object:
+    """Resolve the ingested dataset artifact from context and load it via DatasetManager."""
+    if context.artifact_manager is None:
+        raise RuntimeError("ArtifactManager is not initialized in PipelineContext.")
+    if context.dataset_manager is None:
+        raise RuntimeError("DatasetManager is not initialized in PipelineContext.")
+
+    ingestion_task_result = context.task_results.get("csv_data_ingestor")
+    if ingestion_task_result is None:
+        raise ValueError(
+            "Ingestion task result 'csv_data_ingestor' not found in context."
+        )
+
+    if (
+        not ingestion_task_result.artifacts
+        or "dataset_id" not in ingestion_task_result.artifacts
+    ):
+        raise ValueError(
+            "Ingestion task result 'csv_data_ingestor' is missing 'dataset_id' in artifacts."
+        )
+
+    dataset_artifact_id = ingestion_task_result.artifacts["dataset_id"]
+    dataset_artifact = context.artifact_manager.get_artifact(dataset_artifact_id)
+    if dataset_artifact is None:
+        raise FileNotFoundError(
+            f"Dataset artifact '{dataset_artifact_id}' was not found in artifact store."
+        )
+
+    return context.dataset_manager.load_dataset(Path(dataset_artifact.artifact_path))
+
+
+def _save_and_register_report(
+    context: PipelineContext,
+    report_writer: ReportWriterBase,
+    task_name: str,
+    artifact_name: str,
+    report: dict[str, object],
+) -> str:
+    """Persist a validation report via ReportWriterBase and register it as an artifact."""
+    if context.artifact_manager is None:
+        raise RuntimeError("ArtifactManager is not initialized in PipelineContext.")
+
+    report_path = report_writer.write_json_report(
+        report_name=f"{task_name}_report",
+        payload=report,
+    )
+
+    artifact_input = ArtifactsInput(
+        stage_name="data_validation",
+        task_name=task_name,
+        artifact_name=artifact_name,
+        artifact_type=ArtifactType.REPORT,
+        artifact_path=str(report_path),
+        pipeline_run_id=context.pipeline_run_id,
+        created_at=datetime.now(UTC),
+    )
+    artifact_output = context.artifact_manager.register_artifact(artifact_input)
+    return artifact_output.artifact_id
+
+
 class MissingValueValidator(TaskBase):
-    """
-    A task to validate the percentage of missing values in a DataFrame.
-    """
+    """Validates that missing-value percentages per column stay within threshold."""
 
     name = "missing_value_validator"
 
-    def __init__(self, missing_percentage: float):
+    def __init__(
+        self,
+        missing_percentage: float,
+        profiler: TabularProfilerBase,
+        report_writer: ReportWriterBase,
+    ) -> None:
+        super().__init__()
         self.missing_percentage = missing_percentage
+        self.profiler = profiler
+        self.report_writer = report_writer
 
     def execute(self, context: PipelineContext) -> TaskExecutionResult:
-        """
-        Validates that the percentage of missing values in each column does
-        not exceed the configured threshold.
-
-        Args:
-            context: The current pipeline context.
-
-        Returns:
-            A TaskExecutionResult with the artifact_id of the validation report.
-        """
+        """Validate null percentages using TabularProfilerBase and register the report."""
         metadata = self._prepare_metadata(context, self.name)
-        validation_report = {
+        validation_results: dict[str, dict[str, int | float]] = {}
+        validation_report: dict[str, object] = {
             "validation_type": "missing_value_validation",
-            "results": {},
+            "results": validation_results,
         }
         try:
-            # Get the dataset artifact from the previous task
-            ingestion_task_result = context.task_results["csv_data_ingestor"]
-            dataset_id = ingestion_task_result.artifacts["dataset_id"]
-            dataset_artifact = context.artifact_manager.get_artifact(dataset_id)
-            df = pl.read_csv(dataset_artifact.artifact_path)
+            dataset = _load_ingested_dataset(context)
+            missing_stats = self.profiler.get_missing_stats(dataset)
 
             logger.info(
                 f"Validating missing values with threshold: {self.missing_percentage}%"
             )
-            for col in df.columns:
-                missing_count = df[col].is_null().sum()
-                total_count = len(df)
-                missing_percent = (missing_count / total_count) * 100
-                validation_report["results"][col] = {
-                    "missing_count": missing_count,
-                    "total_count": total_count,
+            for col, stats in missing_stats.items():
+                missing_percent = (
+                    (stats.missing_count / stats.total_count) * 100
+                    if stats.total_count > 0
+                    else 0.0
+                )
+                validation_results[col] = {
+                    "missing_count": stats.missing_count,
+                    "total_count": stats.total_count,
                     "missing_percent": missing_percent,
                 }
                 if missing_percent > self.missing_percentage:
@@ -68,121 +124,93 @@ class MissingValueValidator(TaskBase):
                     )
             logger.info("Missing value validation passed.")
 
-            # Save the validation report
-            report_path = Path("artifacts") / f"{self.name}_report.json"
-            report_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(report_path, "w") as f:
-                json.dump(validation_report, f, indent=4)
-
-            # Register the validation report as an artifact
-            artifact_input = ArtifactsInput(
-                stage_name="data_validation",
+            artifact_id = _save_and_register_report(
+                context=context,
+                report_writer=self.report_writer,
                 task_name=self.name,
                 artifact_name="missing_value_validation_report",
-                artifact_type=ArtifactType.REPORT,
-                artifact_path=str(report_path),
-                pipeline_run_id=context.pipeline_run_id,
-                created_at=datetime.now(),
+                report=validation_report,
             )
-            artifact_output = context.artifact_manager.register_artifact(artifact_input)
 
             metadata.status = ExecutionStatus.COMPLETED
-            metadata.end_at = datetime.utcnow()
+            metadata.end_at = datetime.now(UTC)
 
             return TaskExecutionResult(
                 metadata=metadata,
-                artifacts={"validation_report_id": artifact_output.artifact_id},
+                artifacts={"validation_report_id": artifact_id},
             )
         except Exception as e:
             metadata.status = ExecutionStatus.FAILED
             metadata.error_message = str(e)
-            metadata.end_at = datetime.utcnow()
-            raise e
+            metadata.end_at = datetime.now(UTC)
+            raise
 
 
 class DataTypeValidator(TaskBase):
-    """
-    A task to validate the data types of columns in a DataFrame.
-    """
+    """Validates that column logical data types match the configured expectations."""
 
     name = "data_type_validator"
 
-    def __init__(self, column_config: dict):
+    def __init__(
+        self,
+        column_config: dict[str, str],
+        profiler: TabularProfilerBase,
+        report_writer: ReportWriterBase,
+    ) -> None:
+        super().__init__()
         self.column_config = column_config
+        self.profiler = profiler
+        self.report_writer = report_writer
 
     def execute(self, context: PipelineContext) -> TaskExecutionResult:
-        """
-        Validates that the data types of columns match the configured types.
-
-        Args:
-            context: The current pipeline context.
-
-        Returns:
-            A TaskExecutionResult with the artifact_id of the validation report.
-        """
+        """Validate column data types via TabularProfilerBase and register the report."""
         metadata = self._prepare_metadata(context, self.name)
-        validation_report = {"validation_type": "data_type_validation", "results": {}}
+        validation_results: dict[str, dict[str, str]] = {}
+        validation_report: dict[str, object] = {
+            "validation_type": "data_type_validation",
+            "results": validation_results,
+        }
         try:
-            # Get the dataset artifact from the previous task
-            ingestion_task_result = context.task_results["csv_data_ingestor"]
-            dataset_id = ingestion_task_result.artifacts["dataset_id"]
-            dataset_artifact = context.artifact_manager.get_artifact(dataset_id)
-            df = pl.read_csv(dataset_artifact.artifact_path)
+            dataset = _load_ingested_dataset(context)
+            actual_types = self.profiler.get_column_types(dataset)
 
             logger.info("Validating column data types.")
             for col_name, expected_type_str in self.column_config.items():
-                if col_name not in df.columns:
+                if col_name not in actual_types:
                     logger.warning(
-                        f"Column '{col_name}' from config not found in DataFrame. Skipping."
+                        f"Column '{col_name}' from config not found in dataset. Skipping."
                     )
                     continue
 
-                actual_type = df[col_name].dtype
-                validation_report["results"][col_name] = {
-                    "actual_type": str(actual_type),
+                actual_type = actual_types[col_name]
+                validation_results[col_name] = {
+                    "actual_type": actual_type,
                     "expected_type": expected_type_str,
                 }
-                # This mapping is basic; a more robust solution would be needed for production
-                type_mapping = {
-                    "int": [pl.Int64, pl.Int32, pl.Int16, pl.Int8],
-                    "float": [pl.Float64, pl.Float32],
-                    "str": [pl.Utf8],
-                }
-                expected_types = type_mapping.get(expected_type_str)
-                if not expected_types or actual_type not in expected_types:
+                if actual_type != expected_type_str:
                     raise TypeError(
                         f"Column '{col_name}' has type {actual_type}, but expected "
                         f"type {expected_type_str}."
                     )
             logger.info("Data type validation passed.")
 
-            # Save the validation report
-            report_path = Path("artifacts") / f"{self.name}_report.json"
-            report_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(report_path, "w") as f:
-                json.dump(validation_report, f, indent=4)
-
-            # Register the validation report as an artifact
-            artifact_input = ArtifactsInput(
-                stage_name="data_validation",
+            artifact_id = _save_and_register_report(
+                context=context,
+                report_writer=self.report_writer,
                 task_name=self.name,
                 artifact_name="data_type_validation_report",
-                artifact_type=ArtifactType.REPORT,
-                artifact_path=str(report_path),
-                pipeline_run_id=context.pipeline_run_id,
-                created_at=datetime.now(),
+                report=validation_report,
             )
-            artifact_output = context.artifact_manager.register_artifact(artifact_input)
 
             metadata.status = ExecutionStatus.COMPLETED
-            metadata.end_at = datetime.utcnow()
+            metadata.end_at = datetime.now(UTC)
 
             return TaskExecutionResult(
                 metadata=metadata,
-                artifacts={"validation_report_id": artifact_output.artifact_id},
+                artifacts={"validation_report_id": artifact_id},
             )
         except Exception as e:
             metadata.status = ExecutionStatus.FAILED
             metadata.error_message = str(e)
-            metadata.end_at = datetime.utcnow()
-            raise e
+            metadata.end_at = datetime.now(UTC)
+            raise

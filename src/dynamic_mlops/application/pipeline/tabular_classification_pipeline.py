@@ -1,8 +1,9 @@
 from pathlib import Path
 from uuid import uuid4
 
-from configuration.configuration_engine import ConfigurationEngine
-from application.orchestrator.orchestrator import PipelineOrchestrator
+from dynamic_mlops.application.configuration_engine import ConfigurationEngine
+from dynamic_mlops.application.orchestrator.orchestrator import PipelineOrchestrator
+from dynamic_mlops.domain.models.metadata import PipelineExecutionResult
 
 
 class TabularClassificationPipeline:
@@ -10,7 +11,7 @@ class TabularClassificationPipeline:
         self,
         configuration_engine: ConfigurationEngine,
         orchestrator: PipelineOrchestrator,
-    ):
+    ) -> None:
         self.configuration_engine = configuration_engine
         self.orchestrator = orchestrator
 
@@ -18,14 +19,15 @@ class TabularClassificationPipeline:
         self,
         input_config_path: Path,
         default_config_path: Path,
-    ):
-        complete_plan = self.configuration_engine.build_execution_plan(
+    ) -> PipelineExecutionResult:
+        """Build the execution plan from configs and run it through the orchestrator."""
+        execution_plan = self.configuration_engine.build_execution_plan(
             input_config_path,
             default_config_path,
         )
 
-        context_result = self.orchestrator.run(
-            stages=complete_plan,
+        return self.orchestrator.run(
+            stages=execution_plan.stages,
             pipeline_run_id=str(uuid4()),
+            dataset_id=execution_plan.dataset_id,
         )
-        return context_result

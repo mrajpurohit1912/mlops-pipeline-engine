@@ -2,7 +2,7 @@ import logging
 import logging.config
 import sys
 
-from pythonjsonlogger import jsonlogger
+from pythonjsonlogger.json import JsonFormatter
 
 
 def setup_logging(env: str = "dev", service: str = "dynamic-mlops"):
@@ -11,7 +11,7 @@ def setup_logging(env: str = "dev", service: str = "dynamic-mlops"):
         "disable_existing_loggers": False,
         "formatters": {
             "json": {
-                "()": jsonlogger.JsonFormatter,
+                "()": JsonFormatter,
                 "format": (
                     "%(asctime)s "
                     "%(levelname)s "

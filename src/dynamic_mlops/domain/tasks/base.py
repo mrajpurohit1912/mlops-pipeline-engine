@@ -1,8 +1,8 @@
 import uuid
 from abc import ABC, abstractmethod
-from datetime import datetime
+from datetime import UTC, datetime
 
-from core.models.metadata import (
+from dynamic_mlops.domain.models.metadata import (
     BaseMetaData,
     ExecutionStatus,
     PipelineContext,
@@ -15,7 +15,7 @@ class TaskBase(ABC):
     Abstract base class for all tasks in the pipeline.
 
     Each task must implement the `execute` method, which takes the current
-    pipeline context and returns the updated context.
+    pipeline context and returns a TaskExecutionResult.
     """
 
     name: str
@@ -31,20 +31,18 @@ class TaskBase(ABC):
             pipeline_run_id=context.pipeline_run_id,
             name=task_name,
             status=ExecutionStatus.RUNNING,
-            started_at=datetime.utcnow(),
+            started_at=datetime.now(UTC),
         )
 
     @abstractmethod
-    def execute(
-        self, context: PipelineContext, pipeline_id: str
-    ) -> TaskExecutionResult:
+    def execute(self, context: PipelineContext) -> TaskExecutionResult:
         """
         Executes the task.
 
         Args:
-            context: A dictionary representing the current state of the pipeline.
+            context: The current pipeline execution context.
 
         Returns:
-            The updated context dictionary.
+            The TaskExecutionResult for this task.
         """
         pass
