@@ -1,6 +1,7 @@
 import logging
 import uuid
 from abc import ABC
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from dynamic_mlops.domain.models.metadata import (
@@ -24,11 +25,11 @@ class StageBase(ABC):
     """
 
     name: str
-    depends_on: list[str] | None
-    tasks: list[TaskBase]
+    depends_on: Sequence[str] | None = None
 
-    def __init__(self):
+    def __init__(self, tasks: Sequence[TaskBase] | None = None) -> None:
         self.stage_id: str = str(uuid.uuid4())
+        self.tasks: list[TaskBase] = list(tasks) if tasks is not None else []
 
     def _prepare_metadata(
         self,
@@ -86,12 +87,11 @@ class StageBase(ABC):
             task_results=task_results,
         )
 
-    @classmethod
-    def add_task(cls, task: TaskBase) -> None:
+    def add_task(self, task: TaskBase) -> None:
         """
         Adds a task to the stage.
 
         Args:
             task: The task to add.
         """
-        cls.tasks.append(task)
+        self.tasks.append(task)

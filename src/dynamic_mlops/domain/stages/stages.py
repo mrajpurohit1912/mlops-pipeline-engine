@@ -1,8 +1,4 @@
-import logging
-
 from dynamic_mlops.domain.stages.base import StageBase
-
-logger = logging.getLogger(__name__)
 
 
 class DataIngestionStage(StageBase):
@@ -12,7 +8,6 @@ class DataIngestionStage(StageBase):
 
     name = "data_ingestion_stage"
     depends_on = None
-    tasks = []
 
 
 class DataValidationStage(StageBase):
@@ -21,5 +16,4 @@ class DataValidationStage(StageBase):
     """
 
     name = "data_validation_stage"
-    depends_on = ["data_ingestion_stage"]
-    tasks = []
+    depends_on = ("data_ingestion_stage",)
