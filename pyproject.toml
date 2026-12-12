@@ -82,6 +82,12 @@ reportExplicitAny = "warning"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers --cov=dynamic_mlops --cov-report=term-missing"
+markers = [
+    "unit: Fast isolated unit tests with in-memory fakes",
+    "contract: Port-and-adapter contract tests",
+    "integration: Multi-component tests using tmp_path and real adapters",
+    "e2e: End-to-end CLI execution tests",
+]
 
 [tool.coverage.run]
 branch = true
