@@ -26,6 +26,6 @@ Rel(compute_engine, metadata_db, "Logs task status")
 Rel(orchestrator, metadata_db, "Logs task status")
 Rel(artifact_manager, reporting_gen, "Provides data for reports")
 Rel(reporting_gen, ml_engineer, "Delivers PDF/HTML reports")
-Rel(platform, monitoring, "Sends telemetry")    
+Rel(platform, monitoring, "Sends telemetry")
 
 @enduml
