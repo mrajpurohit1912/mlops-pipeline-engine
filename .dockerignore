@@ -1,0 +1,15 @@
+.git
+.venv
+.ruff_cache
+.import_linter_cache
+.vscode
+__pycache__
+*.pyc
+app.log
+mlflow.db
+artifacts/
+datastorage_artifacts/
+notebooks/
+diagrams/
+docs/
+basic_inital_docs/

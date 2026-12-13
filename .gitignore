@@ -42,3 +42,7 @@ todo.md
 
 # Ruff cache
 .ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+.import_linter_cache/

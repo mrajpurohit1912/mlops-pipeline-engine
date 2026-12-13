@@ -20,6 +20,7 @@ dependencies = [
     "polars>=1.37.1",
     "pydantic>=2.12.5",
     "pydantic-settings>=2.7.0",
+    "pyprojroot>=0.3.0",
     "python-json-logger>=4.0.0",
     "pyyaml>=6.0.3",
 ]
