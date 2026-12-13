@@ -3,12 +3,12 @@
 
 
 Note: each task/stage will return a result.
-        result is combination of metadata and the referace 
+        result is combination of metadata and the referace
         and not the output of the task/stage.(so add a dataset menager for storing and retrieving the dataset in utils so that it can be used in different modules of the codebase)
 
         but if we add a dataset manager, how task will that dataset_manager(we will use dependency injection to inject dataset manager into orchestroation and then futher it will be passed on to stages and then tasks)
 
-        what will be the uri base_path(cloude,local,data warehouse) + dataset_level(raw,processed,final) + todays_date + dataset_type(if tabuler data then parquet,images then what,videos then what and text then what) + pipeline_run_id + versioning 
+        what will be the uri base_path(cloude,local,data warehouse) + dataset_level(raw,processed,final) + todays_date + dataset_type(if tabuler data then parquet,images then what,videos then what and text then what) + pipeline_run_id + versioning
 
         then that result will be passed on to artifacts manager
 
@@ -98,28 +98,28 @@ it gets initalized using a factory in runtime based on the name of the schema fi
 
 # doubts
 1. What kind of arcitecture we are following monolith or microservices ?,2. are we following clean arcitecture if yes then which have we properly segeregated all the layers correctly. if no then why which architecture we are using and how all the layers and components are there?
-3. which all software design principles and Software design pattenrns are there ?  and which should have been there but currently are missing 
+3. which all software design principles and Software design pattenrns are there ?  and which should have been there but currently are missing
 
-# 05/12/2026 
+# 05/12/2026
 # doubts
 1. explain and understand this in more better way
-  • src/dynamic_mlops/domain/schema_validator/ (validators.py, factory.py) and src/dynamic_mlops/domain/schema/ are also still inside domain/ (schema validation of external  
-      YAML/JSON inputs is an application/infrastructure concern, leaving only SchemaValidatorBase in domain/).   
+  • src/dynamic_mlops/domain/schema_validator/ (validators.py, factory.py) and src/dynamic_mlops/domain/schema/ are also still inside domain/ (schema validation of external
+      YAML/JSON inputs is an application/infrastructure concern, leaving only SchemaValidatorBase in domain/).
 
-2. how to solve the below problem ? by moving dataset_manager_factory.py into infrastrture layer?or how it should be solved as per industry standard entrprise level and clean architecture. 
+2. how to solve the below problem ? by moving dataset_manager_factory.py into infrastrture layer?or how it should be solved as per industry standard entrprise level and clean architecture.
 
- • src/dynamic_mlops/application/factories/dataset_manager_factory.py:2 imports dynamic_mlops.infrastructure.dataset_manager.dataset_manager, which violates the layers      
-      contract (application is below infrastructure in your [tool.importlinter] layers list, so application cannot import infrastructure!).  
+ • src/dynamic_mlops/application/factories/dataset_manager_factory.py:2 imports dynamic_mlops.infrastructure.dataset_manager.dataset_manager, which violates the layers
+      contract (application is below infrastructure in your [tool.importlinter] layers list, so application cannot import infrastructure!).
 
 3. How to solve the below problem as per industry standard and enterprise level
-  contract (application is below infrastructure in your [tool.importlinter] layers list, so application cannot import infrastructure!).                                       
-      • src/dynamic_mlops/application/tasks/data_ingestor.py:4 and src/dynamic_mlops/application/tasks/data_validators.py:6 still import polars directly inside application/.  
+  contract (application is below infrastructure in your [tool.importlinter] layers list, so application cannot import infrastructure!).
+      • src/dynamic_mlops/application/tasks/data_ingestor.py:4 and src/dynamic_mlops/application/tasks/data_validators.py:6 still import polars directly inside application/.
 
 uv run ruff check
 uv run ruff format
  uv run lint-imports
- uv run basedpyright   
- uv run pytest       
+ uv run basedpyright
+ uv run pytest
 
  understand this in better way
      • Configure pre-commit locally so every git commit runs ruff + ruff-format before code enters history.
@@ -139,7 +139,7 @@ class ExecutionStatus(str, Enum):
 
 so for second issue if i remove the pipeline_id, then how/from where the pipeline_id will be passed into the context?
 ############################################################
- 4. Bare dict without type arguments (~25 cascading warnings): 
+ 4. Bare dict without type arguments (~25 cascading warnings):
       • dict without [K, V] (domain/config_parser/base.py, domain/artifacts_core/models.py, local_store.py, parsers.py) becomes dict[Unknown, Unknown], poisoning every downstream
       variable.
       • Fix: Annotate as dict[str, object].

@@ -2,7 +2,7 @@
 title Sequence Diagram - Single Pipeline Execution
 
 actor "ML Engineer / Data Scientist / Adminstrator" as user
-participant "Configuration Engine" as config 
+participant "Configuration Engine" as config
 participant "Orchestration Engine" as orchestrator
 participant "Execution Engine" as exec
 database "Metadata Store" as meta
@@ -69,7 +69,7 @@ reporting -> orchestrator : Notify(Run Complete)
 
 
 == Failure Handling ==
-alt Any task fails 
+alt Any task fails
     exec -> orchestrator : Report failure
     orchestrator -> meta : Update status FAILED
     orchestrator -> orchestrator : Apply retry policy

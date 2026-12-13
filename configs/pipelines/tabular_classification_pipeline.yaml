@@ -16,7 +16,7 @@ data_validation:
   missing_value_validation:
     #task_name: missing_value_validator
     missing_percentage: 99
-  
+
   #data type validation
   data_type_validation:
     #task_name: data_type_validator

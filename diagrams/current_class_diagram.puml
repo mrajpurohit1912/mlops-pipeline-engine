@@ -16,7 +16,7 @@ class TabularClassificationPipeline {
     + orchestrator
 
     + run()
-}   
+}
 
 
 class ConfigurationEngine {
@@ -74,7 +74,7 @@ class MLConfig {
 }
 
 class SchemaValidator {
-    + validate() # validates MLConfig instance  
+    + validate() # validates MLConfig instance
 }
 
 
@@ -85,7 +85,7 @@ TabularClassificationPipeline --> PipelineOrchestrator : uses using dependency i
 
 DAGGenerator --> TaskBase : uses
 DAGGenerator --> DataIngestorFactory : uses
-DAGGenerator --> DataValidatorFactory : uses    
+DAGGenerator --> DataValidatorFactory : uses
 
 ConfigurationEngine *-- DAGGenerator    : Part of # DAGGenerator is part of ConfigurationEngine
 
